@@ -368,12 +368,14 @@
         <h2>场景一 · 基本信息修改</h2>
         <span class="badge todo">本期</span>
       </div>
-      <p class="note">对应 is_change_amount=3。一次校验本次变更是否都落在基本信息可改范围（含：不得改租金总额等影响摊销的字段）。<strong>备注：具体能改哪些以现网代码为准</strong>（如 <code>contract.js</code> 的 <code>baseChange</code>）。</p>
+      <p class="note">待审核不能再推。已驳回按整包重推。一次校验是否都在基本信息可改范围（含不得改租金总额等影响摊销的字段）。<strong>具体能改哪些以现网代码为准</strong>。</p>
       <div class="flow">
         <pre class="mermaid">
 flowchart TD
   A([C2A 修改类型=基本信息修改]) --> B[定位合同 identifier]
-  B --> C[账期 / 结账门禁]
+  B --> P{当前是否待审核?}
+  P -->|是| X[拒绝：待审核不能推]
+  P -->|否·驳回则整包重推| C[账期 / 结账门禁]
   C --> D{本次变更是否都在<br/>基本信息可改范围?}
   D -->|否| E[拒绝并返回不可改字段<br/>含租金总额等影响摊销字段]
   D -->|是| H[写 tmp_contracts<br/>is_change_amount=3 / op→2]
@@ -386,9 +388,9 @@ flowchart TD
   classDef bad fill:#fde8e6,stroke:#b42318,color:#b42318
   class A,J start
   class B,C,H api
-  class D check
+  class P,D check
   class I human
-  class E bad
+  class X,E bad
         </pre>
       </div>
     </section>
@@ -398,11 +400,13 @@ flowchart TD
         <h2>场景二 · 协议变更</h2>
         <span class="badge todo">本期</span>
       </div>
-      <p class="note">起点统一为「C2A 修改类型=协议变更」。一键还原是主路径完成后的旁路反悔：清掉本月错操作 → 回到上期结账后版本 → 再回到起点重做协议变更。</p>
+      <p class="note">待审核不能再推；已驳回整包重推。协议变更不能调增面积。一键还原只收回上期结账后的版本；可还原需同时满足：非预结账、非结账中。</p>
       <div class="flow">
         <pre class="mermaid">
 flowchart TD
-  A([C2A 修改类型=协议变更]) --> B[校验变更日∈受益期<br/>+ 协议可改字段]
+  A([C2A 修改类型=协议变更]) --> P{当前是否待审核?}
+  P -->|是| X[拒绝：待审核不能推]
+  P -->|否·驳回则整包重推| B[校验变更日∈受益期<br/>协议可改字段<br/>且不能调增面积]
   B -->|不符| C[拒绝]
   B -->|符合| D[写入临时表 tmp_contracts<br/>标记修改类型=协议修改<br/>合同状态改为待审核]
   D --> E[人工审核合入正式合同<br/>折现率自变更日起重算]
@@ -411,9 +415,9 @@ flowchart TD
   F --> H([协议变更完成])
   G --> H
   H -->|本账期发现做错·需反悔| R1[C2A 发起一键还原<br/>目标：上期结账后版本]
-  R1 --> R2{可还原?}
+  R1 --> R2{可还原?<br/>预结账 / 结账中 → 否}
   R2 -->|否| R3[拒绝还原]
-  R2 -->|是| R4[删除本月该合同全部操作]
+  R2 -->|是| R4[删除本月该合同操作<br/>只收回上期结账后版本]
   R4 --> R5[合同回到上期结账后版本]
   R5 -->|接着重做| A
   classDef start fill:#d7efed,stroke:#0f6e6a,color:#0f6e6a,stroke-width:1.5px
@@ -423,9 +427,9 @@ flowchart TD
   classDef bad fill:#fde8e6,stroke:#b42318,color:#b42318
   class A,H,R5 start
   class B,D,F,G,R1,R4 api
-  class B,R2 check
+  class P,B,R2 check
   class E human
-  class C,R3 bad
+  class X,C,R3 bad
         </pre>
       </div>
     </section>
@@ -435,30 +439,37 @@ flowchart TD
         <h2>场景三 · 提前终止（改签）</h2>
         <span class="badge todo">本期</span>
       </div>
-      <p class="note">起点：「C2A 操作类型=提前终止」（终止用操作类型，与修改类型并列）。区分正常 vs 变更主体；后者必传主体+比例明细。审核后 state=3、is_terminate=1、op=12。</p>
+      <p class="note">待审核不能改。已审核、已驳回可以整包覆盖重传，也可以先取消提前终止审核，取消审核之后才能做提前终止取消。变更主体须传主体和比例。</p>
       <div class="flow">
         <pre class="mermaid">
 flowchart TD
-  A([C2A 操作类型=提前终止]) --> B{提前终止类型}
+  A([C2A 操作类型=提前终止]) --> P{当前是否待审核?}
+  P -->|是| X[拒绝：待审核不能改]
+  P -->|否| ST{终止单状态}
+  ST -->|已审核或已驳回| CH{C2A 动作}
+  CH -->|覆盖重传·整包| B
+  CH -->|取消提前终止审核| U1[取消提前终止审核]
+  U1 --> U2[提前终止取消]
+  U2 --> U3([回到终止前])
+  ST -->|尚无终止单| B{提前终止类型}
   B -->|正常| C[不传主体比例表]
   B -->|变更主体| D[必传改签后主体+比例明细]
   C --> E[校验付款单 / 附件 / 终止字段]
   D --> E
   E -->|不符| F[拒绝]
-  E -->|符合| G[写终止申请 op→10]
-  G --> H[人工审核终止<br/>op→12 / state=3]
-  H --> I[更新计算表 / 后续台账]
-  I --> J([完成])
+  E -->|符合| G[写终止申请 · 待审核]
+  G --> H[人工审核]
+  H --> J([提前终止已审核])
   classDef start fill:#d7efed,stroke:#0f6e6a,color:#0f6e6a,stroke-width:1.5px
   classDef api fill:#e4eefc,stroke:#1f5fbf,color:#1f5fbf
   classDef check fill:#f7ecd2,stroke:#8a5a00,color:#8a5a00
   classDef human fill:#edf1f5,stroke:#4b5c6b,color:#4b5c6b
   classDef bad fill:#fde8e6,stroke:#b42318,color:#b42318
-  class A,J start
-  class C,D,E,G,I api
-  class B,E check
+  class A,U3,J start
+  class C,D,E,G,U1,U2 api
+  class P,ST,CH,B,E check
   class H human
-  class F bad
+  class X,F bad
         </pre>
       </div>
     </section>
@@ -468,14 +479,16 @@ flowchart TD
         <h2>场景四 · 新签支持关联改签前合同</h2>
         <span class="badge todo">本期</span>
       </div>
-      <p class="note">起点：「C2A 操作类型=新签」。是否变更主体由 C2A 传入；=是时必须传关联原合同 / 主体编码与比例（virtual_ide + virtual_change_ratio）。</p>
+      <p class="note">变更主体=是时，须先完成原合同提前终止（已审核），再传关联原合同、主体编码和比例。</p>
       <div class="flow">
         <pre class="mermaid">
 flowchart TD
   A([C2A 操作类型=新签]) --> B{是否变更主体=是}
   B -->|否| C[走已上线普通新签]
   C --> Z([完成])
-  B -->|是| D[必传关联原合同<br/>+主体编码+比例]
+  B -->|是| T{原合同提前终止<br/>是否已审核完成?}
+  T -->|否| F0[拒绝：须先完成<br/>原合同提前终止]
+  T -->|是| D[必传关联原合同<br/>+主体编码+比例]
   D --> E{关联对象是否符合改签条件}
   E -->|不符| F[拒绝]
   E -->|符合| G[创建新合同并登记改签关系<br/>原合同 is_virtual=1]
@@ -489,9 +502,9 @@ flowchart TD
   classDef bad fill:#fde8e6,stroke:#b42318,color:#b42318
   class A,Z start
   class C,D,G,I api
-  class B,E check
+  class B,T,E check
   class H human
-  class F bad
+  class F0,F bad
         </pre>
       </div>
     </section>
