@@ -4,7 +4,7 @@
 
 ## 在线预览
 
-发布后见 GitHub Pages 首页。
+https://moly9999.github.io/c2a-rent-scenario-flows/
 
 ## 本地打开
 
