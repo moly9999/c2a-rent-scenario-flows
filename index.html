@@ -490,50 +490,39 @@ flowchart TD
         <h2>场景三 · 提前终止（改签）</h2>
         <span class="badge todo">本期</span>
       </div>
-      <p class="note">先判断合同能不能进入提前终止。须同时满足：合同状态为执行中或执行完毕，操作状态为合同已审核且分摊已审核，不在预结账、预结帐中、确认结帐中，付款单已通过。不符合就拒绝。符合之后再看提前终止单：待审核不能提前终止修改。已审核、已驳回时，主流程是提前终止修改，先生成待审核的提前终止单，再进入提前终止类型。取消提前终止审核是旁支：合同回到执行中，提前终止单变为已驳回，之后可以回到主流程做提前终止修改。列表上同时有提前终止取消，但代码只允许待审核时取消，已驳回提交会被拒绝。尚无提前终止单时，直接进入提前终止类型。变更主体须传主体和比例。</p>
+      <p class="note">线上是动作，框里是结果。主流程在正中：已审核或已驳回时选「提前终止修改」，进入「提前终止类型」一路办下去；尚无提前终止单时也直接进入「提前终止类型」。旁支只有「取消提前终止审核」，结果是合同回到执行中、终止单已驳回，之后可走「提前终止修改」回到主流程。待审核只能拒绝修改。</p>
       <div class="flow">
-        <div class="mf">
-          <div class="n go">C2A 操作类型=提前终止</div>
-          <div class="a">↓</div>
-          <div class="n ask">是否符合进入提前终止的前提?</div>
-          <div class="a">不符合 → 拒绝；符合 ↓</div>
-          <div class="n ask">提前终止单状态</div>
-        </div>
-        <div class="lane">
-          <div>
-            <h3>待审核</h3>
-            <div class="mf">
-              <div class="n no">拒绝：不能提前终止修改</div>
-            </div>
-          </div>
-          <div>
-            <h3 class="main">主流程 · 已审核或已驳回</h3>
-            <div class="mf">
-              <div class="n ask">C2A 动作</div>
-              <div class="a">提前终止修改 ↓</div>
-              <div class="n do">提前终止待审核</div>
-              <div class="a">↓ 尚无提前终止单也从这里进入</div>
-              <div class="n ask">提前终止类型</div>
-              <div class="a">正常：不传主体比例表<br>变更主体：必传改签后主体和比例</div>
-              <div class="n ask">校验附件 / 终止字段</div>
-              <div class="a">不符 → 拒绝；符合 ↓</div>
-              <div class="n do">生成待审核状态的提前终止单</div>
-              <div class="a">↓</div>
-              <div class="n man">人工审核</div>
-              <div class="a">↓</div>
-              <div class="n go">提前终止已审核</div>
-            </div>
-          </div>
-          <div class="side-card">
-            <h3 class="side">旁支 · 取消提前终止审核</h3>
-            <div class="mf">
-              <div class="a">从「C2A 动作」分出</div>
-              <div class="n go">提前终止已驳回<br>合同回到执行中</div>
-              <div class="a">提前终止修改 ↓ 回到主流程「提前终止待审核」</div>
-              <div class="n no">提前终止取消：拒绝<br>只有待审核才能取消</div>
-            </div>
-          </div>
-        </div>
+        <pre class="mermaid">
+flowchart TD
+  A([C2A 操作类型=提前终止]) --> P{是否符合进入<br/>提前终止的前提?}
+  P -->|不符合| X[拒绝]
+  P -->|符合| ST{提前终止单状态}
+  ST -->|待审核| X2[拒绝：不能提前终止修改]
+  ST -->|尚无提前终止单| B{提前终止类型}
+  ST -->|已审核或已驳回| CH{C2A 动作}
+  CH -->|提前终止修改| B
+  B -->|正常| C[不传主体比例表]
+  B -->|变更主体| D[必传改签后主体+比例明细]
+  C --> E{校验附件 / 终止字段}
+  D --> E
+  E -->|不符| F[拒绝]
+  E -->|符合| G[生成待审核状态的提前终止单]
+  G --> H[人工审核]
+  H --> J([提前终止已审核])
+  CH -.->|取消提前终止审核| RB[提前终止已驳回<br/>合同回到执行中]
+  RB -->|提前终止修改| B
+  RB -->|提前终止取消| X3[拒绝：只有待审核才能取消]
+  classDef start fill:#d7efed,stroke:#0f6e6a,color:#0f6e6a,stroke-width:1.5px
+  classDef api fill:#e4eefc,stroke:#1f5fbf,color:#1f5fbf
+  classDef check fill:#f7ecd2,stroke:#8a5a00,color:#8a5a00
+  classDef human fill:#edf1f5,stroke:#4b5c6b,color:#4b5c6b
+  classDef bad fill:#fde8e6,stroke:#b42318,color:#b42318
+  class A,J,RB start
+  class C,D,G api
+  class P,ST,CH,B,E check
+  class H human
+  class X,X2,X3,F bad
+        </pre>
       </div>
     </section>
 
