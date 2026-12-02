@@ -445,7 +445,7 @@ flowchart TD
         <h2>场景三 · 提前终止（改签）</h2>
         <span class="badge todo">本期</span>
       </div>
-      <p class="note">先判断合同能不能进入提前终止。须同时满足：合同状态为执行中或执行完毕，操作状态为合同已审核且分摊已审核，不在预结账、预结帐中、确认结帐中，付款单已通过。不符合就拒绝。符合之后再看提前终止单：待审核不能覆盖重传；已审核、已驳回可以整包覆盖重传，也可以先取消提前终止审核，取消审核之后才能提前终止取消。尚无提前终止单时，按正常或变更主体继续。变更主体须传主体和比例。</p>
+      <p class="note">先判断合同能不能进入提前终止。须同时满足：合同状态为执行中或执行完毕，操作状态为合同已审核且分摊已审核，不在预结账、预结帐中、确认结帐中，付款单已通过。不符合就拒绝。符合之后再看提前终止单：待审核不能覆盖重传；已审核、已驳回可以整包覆盖重传。取消提前终止审核之后，合同回到执行中，提前终止单变为已驳回；下一步可以提前终止修改，修改后回到待审核。列表上同时有提前终止取消，但代码只允许待审核时取消，已驳回提交会被拒绝。尚无提前终止单时，按正常或变更主体继续。变更主体须传主体和比例。</p>
       <div class="flow">
         <pre class="mermaid">
 flowchart TD
@@ -455,9 +455,10 @@ flowchart TD
   ST -->|待审核| X2[拒绝：不能覆盖重传]
   ST -->|已审核或已驳回| CH{C2A 动作}
   CH -->|覆盖重传·整包| B
-  CH --> U1[取消提前终止审核]
-  U1 --> U2[提前终止取消]
-  U2 --> U3([回到终止前])
+  CH -->|取消提前终止审核| RB[提前终止已驳回<br/>合同回到执行中]
+  RB -->|提前终止修改| M1[提前终止待审核]
+  M1 --> H
+  RB -->|提前终止取消| X3[拒绝：只有待审核才能取消]
   ST -->|尚无提前终止单| B{提前终止类型}
   B -->|正常| C[不传主体比例表]
   B -->|变更主体| D[必传改签后主体+比例明细]
@@ -472,11 +473,11 @@ flowchart TD
   classDef check fill:#f7ecd2,stroke:#8a5a00,color:#8a5a00
   classDef human fill:#edf1f5,stroke:#4b5c6b,color:#4b5c6b
   classDef bad fill:#fde8e6,stroke:#b42318,color:#b42318
-  class A,U3,J start
-  class C,D,E,G,U1,U2 api
+  class A,J,RB start
+  class C,D,E,G,M1 api
   class P,ST,CH,B,E check
   class H human
-  class X,X2,F bad
+  class X,X2,X3,F bad
         </pre>
       </div>
     </section>
