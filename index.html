@@ -292,13 +292,13 @@
       <a href="#s1">基本信息修改</a>
       <a href="#s2">协议变更</a>
       <a href="#s3">提前终止</a>
-      <a href="#s4">改签新签</a>
+      <a href="#s4">改签与续租</a>
       <button class="print" type="button" onclick="window.print()">打印 / 另存 PDF</button>
     </nav>
 
     <div class="meta">
       <span class="pill ok">已上线：新签</span>
-      <span class="pill info">本期：改 / 协议 / 终止 / 改签新签</span>
+      <span class="pill info">本期：改 / 协议 / 终止 / 改签与续租</span>
       <span class="pill warn">不做：错误更正</span>
     </div>
 
@@ -335,8 +335,8 @@
             </tr>
             <tr>
               <td>场景一</td><td>基本信息修改</td><td class="tag-ok">√</td>
-              <td>修改类型 → is_change_amount=3；tmp 待审合入；不改影响摊销的字段</td>
-              <td>一般不触发台账重传；可改字段以现网代码为准</td>
+              <td>未结账新签可改全部字段；已结账产出摊销后，才按现网基本信息范围</td>
+              <td>一般不触发台账重传；已结账可改字段以现网代码为准</td>
             </tr>
             <tr>
               <td>场景二</td><td>协议变更</td><td class="tag-ok">√</td>
@@ -349,9 +349,9 @@
               <td>变更主体必传主体比例明细；审核后终止态</td>
             </tr>
             <tr>
-              <td>场景四</td><td>新签关联改签前合同</td><td class="tag-ok">√</td>
-              <td>是否变更主体由 C2A 传入；扩展已上线新签</td>
-              <td>改签关系按现网 virtual 规则；台账口径收紧</td>
+              <td>场景四</td><td>新签关联改签前合同和续租前合同</td><td class="tag-ok">√</td>
+              <td>是否变更主体、是否提前续租都由 C2A 传入，不再默认否</td>
+              <td>改签关系按现网规则；续租须传续租前合同号，可多选</td>
             </tr>
             <tr>
               <td>场景五</td><td>错误更正</td><td class="tag-no">×</td>
@@ -368,17 +368,19 @@
         <h2>场景一 · 基本信息修改</h2>
         <span class="badge todo">本期</span>
       </div>
-      <p class="note">待审核不能再推。已驳回按整包重推。一次校验是否都在基本信息可改范围（含不得改租金总额等影响摊销的字段）。<strong>具体能改哪些以现网代码为准</strong>。</p>
+      <p class="note">待审核不能再推，已驳回整包重推。本月新签、尚未参与结账的，基本信息可以改全部字段（与现网「未结账可任意修改」一致）。已经结过账并产出摊销数据的，才按现网基本信息可改范围校验，改了租金总额等影响摊销的字段就拒绝。<strong>已结账后具体能改哪些，以现网代码为准</strong>。</p>
       <div class="flow">
         <pre class="mermaid">
 flowchart TD
   A([C2A 修改类型=基本信息修改]) --> B[定位合同 identifier]
   B --> P{当前是否待审核?}
   P -->|是| X[拒绝：待审核不能推]
-  P -->|否·驳回则整包重推| C[账期 / 结账门禁]
-  C --> D{本次变更是否都在<br/>基本信息可改范围?}
+  P -->|否·驳回则整包重推| K{是否已结账<br/>并产出摊销数据?}
+  K -->|否·本月新签尚未参与结账| ALL[可修改全部字段]
+  K -->|是| D{是否都在现网<br/>基本信息可改范围?}
   D -->|否| E[拒绝并返回不可改字段<br/>含租金总额等影响摊销字段]
-  D -->|是| H[写 tmp_contracts<br/>is_change_amount=3 / op→2]
+  D -->|是| H[写 tmp_contracts<br/>基本信息修改 · 待审核]
+  ALL --> H
   H --> I[人工审核合入正式合同]
   I --> J([完成 · 无需重传台账])
   classDef start fill:#d7efed,stroke:#0f6e6a,color:#0f6e6a,stroke-width:1.5px
@@ -387,8 +389,8 @@ flowchart TD
   classDef human fill:#edf1f5,stroke:#4b5c6b,color:#4b5c6b
   classDef bad fill:#fde8e6,stroke:#b42318,color:#b42318
   class A,J start
-  class B,C,H api
-  class P,D check
+  class B,ALL,H api
+  class P,K,D check
   class I human
   class X,E bad
         </pre>
@@ -476,35 +478,39 @@ flowchart TD
 
     <section class="card" id="s4">
       <div class="card-head">
-        <h2>场景四 · 新签支持关联改签前合同</h2>
+        <h2>场景四 · 新签支持关联改签前合同和续租前合同</h2>
         <span class="badge todo">本期</span>
       </div>
-      <p class="note">变更主体=是时，须先完成原合同提前终止（已审核），再传关联原合同、主体编码和比例。</p>
+      <p class="note">已上线新签上的两个开关都不再默认否，改由 C2A 传入。变更主体=是时，须先完成原合同提前终止（已审核），再传关联原合同、主体编码和比例。是否提前续租=是时，必须传续租前合同号，可多选，字段逻辑同现网「是否续租」。两个都否，就是原来的普通新签。</p>
       <div class="flow">
         <pre class="mermaid">
 flowchart TD
   A([C2A 操作类型=新签]) --> B{是否变更主体=是}
-  B -->|否| C[走已上线普通新签]
-  C --> Z([完成])
+  B -->|否| W{是否提前续租=是}
   B -->|是| T{原合同提前终止<br/>是否已审核完成?}
   T -->|否| F0[拒绝：须先完成<br/>原合同提前终止]
   T -->|是| D[必传关联原合同<br/>+主体编码+比例]
   D --> E{关联对象是否符合改签条件}
   E -->|不符| F[拒绝]
-  E -->|符合| G[创建新合同并登记改签关系<br/>原合同 is_virtual=1]
+  E -->|符合| W
+  W -->|否| G[创建新合同<br/>变更主体则登记改签关系]
+  W -->|是| R{是否已传续租前合同号}
+  R -->|否| F1[拒绝：须传续租前合同号<br/>可多选，同现网]
+  R -->|是| G2[创建新合同并记下续租前合同<br/>变更主体则同时登记改签关系]
   G --> H[人工审核 + 分摊]
-  H --> I[台账按现网改签口径]
-  I --> Z
+  G2 --> H
+  H --> I[台账按现网口径]
+  I --> Z([完成])
   classDef start fill:#d7efed,stroke:#0f6e6a,color:#0f6e6a,stroke-width:1.5px
   classDef api fill:#e4eefc,stroke:#1f5fbf,color:#1f5fbf
   classDef check fill:#f7ecd2,stroke:#8a5a00,color:#8a5a00
   classDef human fill:#edf1f5,stroke:#4b5c6b,color:#4b5c6b
   classDef bad fill:#fde8e6,stroke:#b42318,color:#b42318
   class A,Z start
-  class C,D,G,I api
-  class B,T,E check
+  class D,G,G2,I api
+  class B,T,E,W,R check
   class H human
-  class F0,F bad
+  class F0,F,F1 bad
         </pre>
       </div>
     </section>
