@@ -454,12 +454,9 @@ flowchart TD
   P -->|符合| ST{提前终止单状态}
   ST -->|待审核| X2[拒绝：不能提前终止修改]
   ST -->|已审核或已驳回| CH{C2A 动作}
-  CH -->|提前终止修改| M1[提前终止待审核]
+  CH ==>|提前终止修改| M1[提前终止待审核]
   M1 --> B
   ST -->|尚无提前终止单| B{提前终止类型}
-  CH -->|取消提前终止审核| RB[提前终止已驳回<br/>合同回到执行中]
-  RB -->|提前终止修改| M1
-  RB -->|提前终止取消| X3[拒绝：只有待审核才能取消]
   B -->|正常| C[不传主体比例表]
   B -->|变更主体| D[必传改签后主体+比例明细]
   C --> E[校验附件 / 终止字段]
@@ -468,6 +465,11 @@ flowchart TD
   E -->|符合| G[生成待审核状态的提前终止单]
   G --> H[人工审核]
   H --> J([提前终止已审核])
+  CH -.->|取消提前终止审核| RB[提前终止已驳回<br/>合同回到执行中]
+  RB -->|提前终止修改| M1
+  RB -->|提前终止取消| X3[拒绝：只有待审核才能取消]
+  X2 ~~~ M1
+  M1 ~~~ RB
   classDef start fill:#d7efed,stroke:#0f6e6a,color:#0f6e6a,stroke-width:1.5px
   classDef api fill:#e4eefc,stroke:#1f5fbf,color:#1f5fbf
   classDef check fill:#f7ecd2,stroke:#8a5a00,color:#8a5a00
