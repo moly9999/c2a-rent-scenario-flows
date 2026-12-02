@@ -496,7 +496,9 @@ flowchart TD
   A([C2A 操作类型=提前终止]) --> P{是否符合进入<br/>提前终止的前提?}
   P -->|不符合| X[拒绝]
   P -->|符合| ST{提前终止单状态}
-  ST -->|待审核| X2[拒绝：不能提前终止修改]
+  ST -->|待审核| PD[提前终止待审核]
+  PD -->|提前终止修改| X2[拒绝：不能提前终止修改]
+  PD -->|提前终止取消| CX[视为本月没有进行过提前终止]
   ST -->|尚无提前终止单| B{提前终止类型}
   ST -->|已审核或已驳回| CH{C2A 动作}
   CH -->|取消提前终止审核| RB[提前终止已驳回<br/>合同回到执行中]
@@ -516,7 +518,7 @@ flowchart TD
   classDef check fill:#f7ecd2,stroke:#8a5a00,color:#8a5a00
   classDef human fill:#edf1f5,stroke:#4b5c6b,color:#4b5c6b
   classDef bad fill:#fde8e6,stroke:#b42318,color:#b42318
-  class A,J,RB start
+  class A,J,RB,CX start
   class C,D,G api
   class P,ST,CH,B,E check
   class H human
