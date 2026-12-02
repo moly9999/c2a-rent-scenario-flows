@@ -465,7 +465,7 @@ flowchart TD
   C --> E[校验附件 / 终止字段]
   D --> E
   E -->|不符| F[拒绝]
-  E -->|符合| G[写终止申请 · 待审核]
+  E -->|符合| G[生成待审核状态的提前终止单]
   G --> H[人工审核]
   H --> J([提前终止已审核])
   classDef start fill:#d7efed,stroke:#0f6e6a,color:#0f6e6a,stroke-width:1.5px
