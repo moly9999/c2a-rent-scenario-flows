@@ -336,7 +336,7 @@
             <tr>
               <td>场景一</td><td>基本信息修改</td><td class="tag-ok">√</td>
               <td>未结账新签可改全部字段；已结账产出摊销后，才按现网基本信息范围</td>
-              <td>一般不触发台账重传；已结账可改字段以现网代码为准</td>
+              <td>已有摊销数据：不能重传台账。尚无摊销数据：改了合同金额则必须重传</td>
             </tr>
             <tr>
               <td>场景二</td><td>协议变更</td><td class="tag-ok">√</td>
@@ -368,30 +368,34 @@
         <h2>场景一 · 基本信息修改</h2>
         <span class="badge todo">本期</span>
       </div>
-      <p class="note">待审核不能再推，已驳回整包重推。本月新签、尚未参与结账的，基本信息可以改全部字段（与现网「未结账可任意修改」一致）。已经结过账并产出摊销数据的，才按现网基本信息可改范围校验，改了租金总额等影响摊销的字段就拒绝。<strong>已结账后具体能改哪些，以现网代码为准</strong>。</p>
+      <p class="note">待审核不能再推，已驳回整包重推。尚无摊销数据时，基本信息可以改全部字段；如果改了合同金额，审核后必须重传台账。已经产出摊销数据的，只能改现网基本信息允许的字段，并且不能重传台账。<strong>已有摊销数据后具体能改哪些，以现网代码为准</strong>。</p>
       <div class="flow">
         <pre class="mermaid">
 flowchart TD
   A([C2A 修改类型=基本信息修改]) --> B[定位合同 identifier]
   B --> P{当前是否待审核?}
   P -->|是| X[拒绝：待审核不能推]
-  P -->|否·驳回则整包重推| K{是否已结账<br/>并产出摊销数据?}
-  K -->|否·本月新签尚未参与结账| ALL[可修改全部字段]
-  K -->|是| D{是否都在现网<br/>基本信息可改范围?}
+  P -->|否·驳回则整包重推| K{是否已有摊销数据?}
+  K -->|否·尚无摊销数据| ALL[可修改全部字段]
+  K -->|是·已有摊销数据| D{是否都在现网<br/>基本信息可改范围?}
   D -->|否| E[拒绝并返回不可改字段<br/>含租金总额等影响摊销字段]
-  D -->|是| H[写 tmp_contracts<br/>基本信息修改 · 待审核]
-  ALL --> H
-  H --> I[人工审核合入正式合同]
-  I --> J([完成 · 无需重传台账])
+  D -->|是| HB[写入待审核]
+  HB --> IB[人工审核合入正式合同]
+  IB --> J2([完成 · 不能重传台账])
+  ALL --> HA[写入待审核]
+  HA --> IA[人工审核合入正式合同]
+  IA --> M{是否改了合同金额?}
+  M -->|是| J3([完成 · 必须重传台账])
+  M -->|否| J4([完成 · 无需重传台账])
   classDef start fill:#d7efed,stroke:#0f6e6a,color:#0f6e6a,stroke-width:1.5px
   classDef api fill:#e4eefc,stroke:#1f5fbf,color:#1f5fbf
   classDef check fill:#f7ecd2,stroke:#8a5a00,color:#8a5a00
   classDef human fill:#edf1f5,stroke:#4b5c6b,color:#4b5c6b
   classDef bad fill:#fde8e6,stroke:#b42318,color:#b42318
-  class A,J start
-  class B,ALL,H api
-  class P,K,D check
-  class I human
+  class A,J2,J3,J4 start
+  class B,ALL,HA,HB api
+  class P,K,D,M check
+  class IA,IB human
   class X,E bad
         </pre>
       </div>
