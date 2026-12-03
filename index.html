@@ -385,7 +385,7 @@
             </tr>
             <tr>
               <td>场景二</td><td>协议变更</td><td class="tag-ok">√</td>
-              <td>修改类型=协议修改；变更日必填；另附一键还原反悔动作</td>
+              <td>修改类型=协议修改；变更日必填。一键还原本期不做</td>
               <td>审核后 C2A 必须更新 US+PRC</td>
             </tr>
             <tr>
@@ -451,7 +451,7 @@ flowchart TD
         <h2>场景二 · 协议变更</h2>
         <span class="badge todo">本期</span>
       </div>
-      <p class="note">待审核不能再推；已驳回整包重推。协议变更不能调增面积。一键还原只收回上期结账后的版本；可还原需同时满足：非预结账、非结账中。</p>
+      <p class="note">待审核不能再推；已驳回整包重推。协议变更不能调增面积。一键还原本期不做。</p>
       <div class="flow">
         <pre class="mermaid">
 flowchart TD
@@ -465,22 +465,26 @@ flowchart TD
   E --> G[C2A 更新 PRC 预计台账]
   F --> H([协议变更完成])
   G --> H
-  H -->|本账期发现做错·需反悔| R1[C2A 发起一键还原<br/>目标：上期结账后版本]
-  R1 --> R2{可还原?<br/>预结账 / 结账中 → 否}
-  R2 -->|否| R3[拒绝还原]
-  R2 -->|是| R4[删除本月该合同操作<br/>只收回上期结账后版本]
-  R4 --> R5[合同回到上期结账后版本]
-  R5 -->|接着重做| A
+  H -.->|本账期发现做错·需反悔| R1[C2A 发起一键还原<br/>目标：上期结账后版本]
+  R1 -.-> R2{可还原?<br/>预结账 / 结账中 → 否}
+  R2 -.->|否| R3[拒绝还原]
+  R2 -.->|是| R4[删除本月该合同操作<br/>只收回上期结账后版本]
+  R4 -.-> R5[合同回到上期结账后版本]
+  R5 -.->|接着重做| A
   classDef start fill:#d7efed,stroke:#0f6e6a,color:#0f6e6a,stroke-width:1.5px
   classDef api fill:#e4eefc,stroke:#1f5fbf,color:#1f5fbf
   classDef check fill:#f7ecd2,stroke:#8a5a00,color:#8a5a00
   classDef human fill:#edf1f5,stroke:#4b5c6b,color:#4b5c6b
   classDef bad fill:#fde8e6,stroke:#b42318,color:#b42318
-  class A,H,R5 start
-  class B,D,F,G,R1,R4 api
-  class P,B,R2 check
+  classDef later fill:#f7f9fb,stroke:#8aa0b3,color:#5c6b7a,stroke-dasharray: 5 4
+  class A,H start
+  class B,D,F,G api
+  class P,B check
   class E human
-  class X,C,R3 bad
+  class X,C bad
+  class R1,R4 later
+  class R2 later
+  class R3,R5 later
         </pre>
       </div>
     </section>
