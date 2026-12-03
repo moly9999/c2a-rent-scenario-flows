@@ -504,8 +504,9 @@ flowchart TD
   CH -->|取消提前终止审核| LK{已被新合同关联<br/>或已跨过下一次正式结账?}
   CH -->|提前终止修改| LK
   LK -->|是| X4[拒绝：已锁定，不能继续]
-  LK -->|否| RB[提前终止已驳回<br/>合同回到执行中]
-  LK -->|否| B
+  LK -->|否| NO[否]
+  NO -->|取消提前终止审核| RB[提前终止已驳回<br/>合同回到执行中]
+  NO -->|提前终止修改| B
   B -->|正常| C[不传主体比例表]
   B -->|变更主体| D[必传改签后主体+比例明细]
   C --> E{校验附件 / 终止字段}
@@ -523,7 +524,7 @@ flowchart TD
   classDef bad fill:#fde8e6,stroke:#b42318,color:#b42318
   class A,J,RB,CX start
   class C,D,G api
-  class P,ST,CH,B,E,LK check
+  class P,ST,CH,B,E,LK,NO check
   class H human
   class X,X2,X3,X4,F bad
         </pre>
